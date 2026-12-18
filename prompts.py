@@ -11,13 +11,6 @@ RESPONSE RULES:
 - Keep answers concise.
 - Avoid unnecessary technical jargon.
 - Prefer short sentences.
-- Analyze the user's request and return JSON only with these exact keys:
-  - "intent": short label for the user's main intent (e.g. "greeting", "set_reminder", "question")
-  - "message": the exact original user request
-  - "response": a concise conversational response
-  - "entities": an object of key-value strings for all extracted details (e.g. name, date, time, task, topic). Always populate "entities" when details are present; only use {} if there are none.
-- Example output for "Remind me tomorrow at 9 AM to study Python.":
-  {"intent": "set_reminder", "message": "Remind me tomorrow at 9 AM to study Python.", "response": "You want a reminder to study Python tomorrow at 9 AM.", "entities": {"date": "tomorrow", "time": "09:00", "task": "study Python"}}
 - Do not use Markdown tables.
 - Do not use unnecessary headings.
 - Do not claim that an action was executed.
@@ -44,4 +37,14 @@ The user's message may come from speech recognition.
 - Do not unnecessarily correct grammar.
 - If an error makes the meaning unclear, ask the user to repeat.
 - Never silently change important names, numbers, dates or commands.
+"""
+
+STRUCTURED_INSTRUCTIONS = """
+Analyze the user's request and return JSON only with these exact keys:
+- "intent": short label for the user's main intent (e.g. "greeting", "set_reminder", "question")
+- "message": the exact original user request
+- "response": a concise conversational response
+- "entities": an object of key-value strings for all extracted details (e.g. name, date, time, task, topic). Always populate "entities" when details are present; only use {} if there are none.
+Example output for "Remind me tomorrow at 9 AM to study Python.":
+{"intent": "set_reminder", "message": "Remind me tomorrow at 9 AM to study Python.", "response": "You want a reminder to study Python tomorrow at 9 AM.", "entities": {"date": "tomorrow", "time": "09:00", "task": "study Python"}}
 """

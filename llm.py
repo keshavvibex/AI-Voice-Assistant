@@ -1,4 +1,5 @@
 import json
+import time
 
 from typing import Optional
 from openai import OpenAI
@@ -6,6 +7,7 @@ from openai import OpenAI
 from config import BASE_URL, API_KEY, MAX_TOKENS
 from schemas import AssistantResponse   
 from conversations import Conversation
+from prompts import STRUCTURED_INSTRUCTIONS
 
 class LLMAPI:
     def __init__(self, base_url: str = BASE_URL, api_key: str = API_KEY, max_tokens: int = MAX_TOKENS):
@@ -60,9 +62,13 @@ class LLMAPI:
     def get_structured_response(self, user_message: str, model_name: Optional[str] = None) -> Optional[AssistantResponse]:
         self.memory.add_user_message(user_message)
         try:
+            messages = [
+                *self.memory.get_history(),
+                {"role": "system", "content": STRUCTURED_INSTRUCTIONS},
+            ]
             result = self.client.chat.completions.create(
                 model=model_name or self.get_model_name(),
-                messages=self.memory.get_history(),
+                messages=messages,
                 temperature=0,
                 max_tokens=self.max_tokens,
                 response_format={
@@ -86,3 +92,77 @@ class LLMAPI:
             self.memory.pop()
             print(f"Error generating response: {e}")
             return None
+
+    def get_streaming_response(self, user_message: str, model_name: Optional[str]=None):
+        self.memory.add_user_message(user_message)
+        start_time = time.perf_counter()
+        first_token_time = None
+        content_parts = [] 
+        completion_tokens = None
+
+        print("\n Assistant: ", end="", flush=True)
+        try:
+            stream = self.client.chat.completions.create(
+                model = self.model_name,
+                messages=self.memory.get_history(),
+                temperature=0.3,
+                max_tokens=self.max_tokens,
+                stream=True,
+                stream_options = {
+                    "include_usage": True
+                },
+            )
+
+            for chunk in stream:
+                if chunk.usage is not None:
+                    completion_tokens = (chunk.usage.completion_tokens)
+
+                if not chunk.choices:
+                    continue
+
+                delta = chunk.choices[0].delta
+                content =   delta.content 
+
+                if content:
+                    if first_token_time is None:
+                        first_token_time = time.perf_counter()
+                    print(content, end="", flush=True)
+                    content_parts.append(content)
+                    
+            end_time = time.perf_counter()
+            content_string = "".join(content_parts)
+
+            if not content_string:
+                raise ValueError("The model returned an empty response.")
+
+            self.memory.add_ai_message(content_string)
+            self.memory.trim_history()
+
+            print("\n\n ------ Performace Metrics ----- ")
+
+            total_time = end_time - start_time
+
+            if first_token_time is not None:
+                ttft = first_token_time - start_time
+                print(f"\n\n First token time: {ttft:.3f}s")
+            else:
+                print("TTFT : Not available")
+            
+            print(f"Total generation time: {total_time:.3f}s")
+           
+            if completion_tokens is not None:
+                print(f"Completion token: {completion_tokens}")
+
+                if total_time>0:
+                    print("Generation speed : "f"{completion_tokens/total_time:.2f} tokens/sec")
+            else:
+                print("Generation speed :  token usage not provided by server ")
+            return {
+                "response": content_string,
+                "tokens": completion_tokens,
+                "time": end_time - start_time,
+            }      
+                
+        except Exception as e:
+            self.memory.pop()
+            print(f"Error generating response : {e}")

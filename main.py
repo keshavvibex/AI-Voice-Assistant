@@ -8,8 +8,8 @@ def main():
         print(f"Connected model: {model_name}")
         print("\nAI Assistant is ready!")
         print("Commands: /reset, /history, /exit\n")
-        print("Enter 1. For Normal Repsonse, 2. For Structured Response")
-        choice = input("Your Choice : ")
+        print("Enter 1. For Normal Repsonse, 2. For Structured Response, 3. For Streaming Response")
+        choice = input("Your Choice : ").strip()
         while True:
             user_message = input("You : ").strip()
 
@@ -29,11 +29,13 @@ def main():
                 continue
 
             match choice:
-                case 1 :
+                case '1':
                     response = llmapi.generate_text(user_message, model_name)
-                case 2 :
+                case '2':
                     response = llmapi.get_structured_response(user_message, model_name)
-                case _ :
+                case '3':
+                    response = llmapi.get_streaming_response(user_message, model_name)
+                case _:
                     response = llmapi.generate_text(user_message, model_name)
 
             if response is not None:
