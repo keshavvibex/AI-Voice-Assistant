@@ -1,8 +1,10 @@
-from typing import Optional
+import json
 
+from typing import Optional
 from openai import OpenAI
 
 from config import BASE_URL, API_KEY, MAX_TOKENS
+from schemas import AssistantResponse   
 from conversations import Conversation
 
 class LLMAPI:
@@ -44,12 +46,42 @@ class LLMAPI:
                 max_tokens=self.max_tokens,
             )
 
-            answer = response.choices[0].message.content or ""
+            content = response.choices[0].message.content or ""
 
-            self.memory.add_ai_message(answer)
+            self.memory.add_ai_message(content)
             self.memory.trim_history()   
 
-            return answer
+            return content
+        except Exception as e:
+            self.memory.pop()
+            print(f"Error generating response: {e}")
+            return None
+    
+    def get_structured_response(self, user_message: str, model_name: Optional[str] = None) -> Optional[AssistantResponse]:
+        self.memory.add_user_message(user_message)
+        try:
+            result = self.client.chat.completions.create(
+                model=model_name or self.get_model_name(),
+                messages=self.memory.get_history(),
+                temperature=0,
+                max_tokens=self.max_tokens,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "AssistantResponse",
+                        "schema": AssistantResponse.model_json_schema(),
+                    },
+                }
+            )
+
+            content = result.choices[0].message.content
+            if not content:
+                raise ValueError("The model returned an empty response.")
+
+            data = json.loads(content)
+            self.memory.add_ai_message(content)
+            self.memory.trim_history()
+            return data
         except Exception as e:
             self.memory.pop()
             print(f"Error generating response: {e}")
