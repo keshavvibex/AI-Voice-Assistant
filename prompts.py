@@ -48,3 +48,7 @@ Analyze the user's request and return JSON only with these exact keys:
 Example output for "Remind me tomorrow at 9 AM to study Python.":
 {"intent": "set_reminder", "message": "Remind me tomorrow at 9 AM to study Python.", "response": "You want a reminder to study Python tomorrow at 9 AM.", "entities": {"date": "tomorrow", "time": "09:00", "task": "study Python"}}
 """
+
+TOOL_INSTRUCTIONS = """
+You have access to tools. Use `search_web` whenever you need current information, recent events, or facts you are unsure about instead of guessing.
+"""

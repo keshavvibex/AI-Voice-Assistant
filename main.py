@@ -8,7 +8,7 @@ def main():
         print(f"Connected model: {model_name}")
         print("\nAI Assistant is ready!")
         print("Commands: /reset, /history, /exit\n")
-        print("Enter 1. For Normal Repsonse, 2. For Structured Response, 3. For Streaming Response")
+        print("Enter 1. For Normal Repsonse, 2. For Structured Response, 3. For Streaming Response, 4. For Tool Assistance")
         choice = input("Your Choice : ").strip()
         while True:
             user_message = input("You : ").strip()
@@ -35,6 +35,8 @@ def main():
                     response = llmapi.get_structured_response(user_message, model_name)
                 case '3':
                     response = llmapi.get_streaming_response(user_message, model_name)
+                case '4':
+                    response = llmapi.generate_with_tools(user_message, model_name)
                 case _:
                     response = llmapi.generate_text(user_message, model_name)
 

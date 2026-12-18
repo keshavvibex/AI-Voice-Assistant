@@ -7,7 +7,9 @@ from openai import OpenAI
 from config import BASE_URL, API_KEY, MAX_TOKENS
 from schemas import AssistantResponse   
 from conversations import Conversation
-from prompts import STRUCTURED_INSTRUCTIONS
+from prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
+from tools.schema import TOOLS
+from tools.runner import run_tool
 
 class LLMAPI:
     def __init__(self, base_url: str = BASE_URL, api_key: str = API_KEY, max_tokens: int = MAX_TOKENS):
@@ -166,3 +168,66 @@ class LLMAPI:
         except Exception as e:
             self.memory.pop()
             print(f"Error generating response : {e}")
+    
+    def generate_with_tools(self, user_message: str, model_name: Optional[str] = None) -> Optional[str]:
+        """Send a message to the LLM with tool calling enabled and return the final response."""
+        self.memory.add_user_message(user_message)
+        model = model_name or self.get_model_name()
+        try:
+            messages = [
+                *self.memory.get_history(),
+                {"role": "system", "content": TOOL_INSTRUCTIONS},
+            ]
+            response = self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                tools=TOOLS,
+                temperature=0.3,
+                max_tokens=self.max_tokens,
+            )
+
+            message = response.choices[0].message
+
+            if message.tool_calls:
+                messages.append(message)
+                for tool_call in message.tool_calls:
+                    print(f"\n[Tool: {tool_call.function.name}({tool_call.function.arguments})]")
+                    result = run_tool(tool_call.function.name, tool_call.function.arguments)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": result,
+                    })
+
+                print("\n Assistant: ", end="", flush=True)
+                stream = self.client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    temperature=0.3,
+                    max_tokens=self.max_tokens,
+                    stream=True,
+                )
+                content_parts = []
+                for chunk in stream:
+                    if not chunk.choices:
+                        continue
+                    token = chunk.choices[0].delta.content
+                    if token:
+                        print(token, end="", flush=True)
+                        content_parts.append(token)
+                print()
+                content = "".join(content_parts)
+            else:
+                content = message.content or ""
+                print(f"\n Assistant: {content}")
+
+            if not content:
+                raise ValueError("The model returned an empty response.")
+
+            self.memory.add_ai_message(content)
+            self.memory.trim_history()
+            return None
+        except Exception as e:
+            self.memory.pop()
+            print(f"Error generating response: {e}")
+            return None

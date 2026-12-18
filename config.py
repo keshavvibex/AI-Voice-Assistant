@@ -11,5 +11,6 @@ BASE_URL = os.getenv(
 
 API_KEY = os.getenv("LLM_API_KEY", "not-needed")
 MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "256"))
+SERPAPI_API_KEY = os.getenv("SERPAPI_API_KEY", "")
 
 MAX_HISTORY_MESSAGES = int(os.getenv("LLM_MAX_HISTORY_MESSAGES", "10"))
