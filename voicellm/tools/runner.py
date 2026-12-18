@@ -1,7 +1,7 @@
 import json
 from typing import Any, Callable
 
-from tools.tools import search_web
+from voicellm.tools.web_search import search_web
 
 TOOL_REGISTRY: dict[str, Callable[..., str]] = {
     "search_web": search_web,

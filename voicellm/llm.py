@@ -4,12 +4,12 @@ import time
 from typing import Optional
 from openai import OpenAI
 
-from config import BASE_URL, API_KEY, MAX_TOKENS
-from schemas import AssistantResponse   
-from conversations import Conversation
-from prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
-from tools.schema import TOOLS
-from tools.runner import run_tool
+from voicellm.config import BASE_URL, API_KEY, MAX_TOKENS
+from voicellm.schemas import AssistantResponse
+from voicellm.memory import Conversation
+from voicellm.prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
+from voicellm.tools.schema import TOOLS
+from voicellm.tools.runner import run_tool
 
 class LLMAPI:
     def __init__(self, base_url: str = BASE_URL, api_key: str = API_KEY, max_tokens: int = MAX_TOKENS):

@@ -1,5 +1,5 @@
-from prompts import SYSTEM_PROMPT
-from config import MAX_HISTORY_MESSAGES
+from voicellm.prompts import SYSTEM_PROMPT
+from voicellm.config import MAX_HISTORY_MESSAGES
 
 class Conversation:
     def __init__(self):

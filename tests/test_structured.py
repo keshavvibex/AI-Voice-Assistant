@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from llm import LLMAPI
+from voicellm.llm import LLMAPI
 
 llm = LLMAPI()
 

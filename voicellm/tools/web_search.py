@@ -2,7 +2,7 @@ import json
 import urllib.parse
 import urllib.request
 
-from config import SERPAPI_API_KEY
+from voicellm.config import SERPAPI_API_KEY
 
 
 def search_web(query: str, max_results: int = 5) -> str:
