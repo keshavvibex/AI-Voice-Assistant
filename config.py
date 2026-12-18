@@ -11,3 +11,5 @@ BASE_URL = os.getenv(
 
 API_KEY = os.getenv("LLM_API_KEY", "not-needed")
 MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "256"))
+
+MAX_HISTORY_MESSAGES = int(os.getenv("LLM_MAX_HISTORY_MESSAGES", "10"))

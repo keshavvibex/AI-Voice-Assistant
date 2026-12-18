@@ -1,5 +1,9 @@
+from typing import Optional
+
 from openai import OpenAI
+
 from config import BASE_URL, API_KEY, MAX_TOKENS
+from conversations import Conversation
 
 class LLMAPI:
     def __init__(self, base_url: str = BASE_URL, api_key: str = API_KEY, max_tokens: int = MAX_TOKENS):
@@ -12,40 +16,41 @@ class LLMAPI:
             timeout=120.0,
             max_retries=0,
         )
+        self.model_name: Optional[str] = None
+        self.memory = Conversation()
 
-    def get_model_name(self) -> str :
+    def get_model_name(self) -> str:
         """ Get the model ID exposed by local server """
+        if self.model_name is not None:
+            return self.model_name
+
         models = self.client.models.list()
 
         if not models.data:
             raise RuntimeError("NO model is loaded in llama.cpp")
 
-        model_name = models.data[0].id
-        print(f"Using model: {model_name}")
-        return model_name
+        self.model_name = models.data[0].id
+        return self.model_name
 
-    def generate_text(self, user_message: str, model_name: str) -> str:
+    def generate_text(self, user_message: str, model_name: Optional[str] = None) -> Optional[str]:
         """Send a message to the LLM and return its response."""
-        messages = [
-            {
-                "role": "system",
-                "content": (
-                    "You are a helpful voice assistant. "
-                    "Give clear, friendly and concise answers. "
-                    "Use simple language."
-                ),
-            },
-            {
-                "role": "user",
-                "content": user_message,
-            },
-        ]
 
-        response = self.client.chat.completions.create(
-            model=model_name,
-            messages=messages,
-            temperature=0.3,
-            max_tokens=MAX_TOKENS,
-        )
+        self.memory.add_user_message(user_message)
+        try:
+            response = self.client.chat.completions.create(
+                model=model_name or self.get_model_name(),
+                messages=self.memory.get_history(),
+                temperature=0.3,
+                max_tokens=self.max_tokens,
+            )
 
-        return response.choices[0].message.content or ""
+            answer = response.choices[0].message.content or ""
+
+            self.memory.add_ai_message(answer)
+            self.memory.trim_history()   
+
+            return answer
+        except Exception as e:
+            self.memory.pop()
+            print(f"Error generating response: {e}")
+            return None
