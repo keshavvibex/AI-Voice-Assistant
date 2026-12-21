@@ -4,7 +4,7 @@ import time
 from typing import Optional
 from openai import OpenAI
 
-from voicellm.config import BASE_URL, API_KEY, MAX_TOKENS
+from voicellm.config import settings
 from voicellm.schemas import AssistantResponse
 from voicellm.memory import Conversation
 from voicellm.prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
@@ -13,7 +13,7 @@ from voicellm.tools.runner import run_tool
 from voicellm.tts import TTSService
 
 class LLMAPI:
-    def __init__(self, base_url: str = BASE_URL, api_key: str = API_KEY, max_tokens: int = MAX_TOKENS):
+    def __init__(self, base_url: str = settings.BASE_URL, api_key: str = settings.API_KEY, max_tokens: int = settings.MAX_TOKENS):
         self.base_url = base_url
         self.api_key = api_key
         self.max_tokens = max_tokens

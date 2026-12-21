@@ -5,8 +5,12 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
+    "faster-whisper>=1.2.1",
     "kokoro-mlx[audio]>=0.1.4",
+    "numpy>=2.2.6",
     "openai>=2.2.0",
     "pydantic>=2.10.6",
     "python-dotenv>=1.0.1",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
 ]

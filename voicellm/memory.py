@@ -1,5 +1,5 @@
 from voicellm.prompts import SYSTEM_PROMPT
-from voicellm.config import MAX_HISTORY_MESSAGES
+from voicellm.config import settings 
 
 class Conversation:
     def __init__(self):
@@ -29,8 +29,8 @@ class Conversation:
         
         recent_messages = self.history[1:] 
 
-        if len(recent_messages) > MAX_HISTORY_MESSAGES:
-            recent_messages = recent_messages[-MAX_HISTORY_MESSAGES:]
+        if len(recent_messages) > settings.MAX_HISTORY_MESSAGES:
+            recent_messages = recent_messages[-settings.MAX_HISTORY_MESSAGES:]
 
         self.history = [
             self.history[0],

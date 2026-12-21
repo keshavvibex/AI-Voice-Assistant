@@ -2,17 +2,18 @@ import json
 import urllib.parse
 import urllib.request
 
-from voicellm.config import SERPAPI_API_KEY
+
+from voicellm.config import settings
 
 
 def search_web(query: str, max_results: int = 5) -> str:
     """Search the web using SerpAPI and return formatted results."""
-    if not SERPAPI_API_KEY:
+    if not settings.SERPAPI_API_KEY:
         return "SERPAPI_API_KEY is not set in .env."
 
     params = urllib.parse.urlencode({
         "q": query,
-        "api_key": SERPAPI_API_KEY,
+        "api_key": settings.SERPAPI_API_KEY,
         "engine": "google",
         "num": max_results,
     })
