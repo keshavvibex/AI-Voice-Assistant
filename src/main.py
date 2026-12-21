@@ -1,4 +1,4 @@
-from voicellm.llm import LLMAPI
+from src.llm import LLMAPI
 import traceback
 
 def run_cli() -> None:

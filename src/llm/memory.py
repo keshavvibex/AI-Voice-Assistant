@@ -1,5 +1,5 @@
-from voicellm.prompts import SYSTEM_PROMPT
-from voicellm.config import settings 
+from src.llm.prompts import SYSTEM_PROMPT
+from src.config import settings 
 
 class Conversation:
     def __init__(self):

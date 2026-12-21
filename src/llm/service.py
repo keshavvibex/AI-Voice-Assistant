@@ -4,13 +4,13 @@ import time
 from typing import Optional
 from openai import OpenAI
 
-from voicellm.config import settings
-from voicellm.schemas import AssistantResponse
-from voicellm.memory import Conversation
-from voicellm.prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
-from voicellm.tools.schema import TOOLS
-from voicellm.tools.runner import run_tool
-from voicellm.tts import TTSService
+from src.config import settings
+from src.llm.schemas import AssistantResponse
+from src.llm.memory import Conversation
+from src.llm.prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
+from src.tools.schema import TOOLS
+from src.tools.runner import run_tool
+from src.tts import TTSService
 
 class LLMAPI:
     def __init__(self, base_url: str = settings.BASE_URL, api_key: str = settings.API_KEY, max_tokens: int = settings.MAX_TOKENS):
@@ -25,7 +25,6 @@ class LLMAPI:
         )
         self.model_name: Optional[str] = None
         self.memory = Conversation()
-        self.is_voice_mode_enabled : bool = False 
         self.tts_engine = TTSService()
 
     def get_model_name(self) -> str:
@@ -40,36 +39,6 @@ class LLMAPI:
 
         self.model_name = models.data[0].id
         return self.model_name
-
-    def generate_text(self, user_message: str, model_name: Optional[str] = None) -> Optional[str]:
-        """Send a message to the LLM and return its response."""
-
-        self.memory.add_user_message(user_message)
-        try:
-            response = self.client.chat.completions.create(
-                model=model_name or self.get_model_name(),
-                messages=self.memory.get_history(),
-                temperature=0.3,
-                max_tokens=self.max_tokens,
-            )
-
-            content = response.choices[0].message.content or ""
-
-            self.memory.add_ai_message(content)
-            self.memory.trim_history()   
-            
-            print(f"Is_Voice_mode : {self.is_voice_mode_enabled}")
-            if(self.is_voice_mode_enabled):
-                result = self.tts_engine.generate_speech(content)
-                self.tts_engine.play_audio(result)
-                
-
-
-            return content
-        except Exception as e:
-            self.memory.pop()
-            print(f"Error generating response: {e}")
-            return None
     
     def get_structured_response(self, user_message: str, model_name: Optional[str] = None) -> Optional[AssistantResponse]:
         self.memory.add_user_message(user_message)
@@ -256,9 +225,6 @@ class LLMAPI:
             self.memory.pop()
             print(f"Error generating response: {e}")
             return None
-
-    def set_voice_mode(self, is_voice_mode_enabled: bool):
-        self.is_voice_mode_enabled = is_voice_mode_enabled
 
     def generate_streaming_voice(self, user_message: str, model_name: Optional[str] = None) -> Optional[str]:
         """Stream LLM response and play TTS audio sentence-by-sentence with TTFA metrics."""

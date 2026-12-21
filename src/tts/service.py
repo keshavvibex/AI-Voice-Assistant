@@ -1,7 +1,7 @@
 
 from pathlib import Path
 from datetime import datetime
-from .config import VoiceChoice
+from src.config import VoiceChoice
 
 from time import perf_counter
 import torch

@@ -3,7 +3,7 @@ import urllib.parse
 import urllib.request
 
 
-from voicellm.config import settings
+from src.config import settings
 
 
 def search_web(query: str, max_results: int = 5) -> str:
