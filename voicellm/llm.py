@@ -10,6 +10,7 @@ from voicellm.memory import Conversation
 from voicellm.prompts import STRUCTURED_INSTRUCTIONS, TOOL_INSTRUCTIONS
 from voicellm.tools.schema import TOOLS
 from voicellm.tools.runner import run_tool
+from voicellm.tts import TTSService
 
 class LLMAPI:
     def __init__(self, base_url: str = BASE_URL, api_key: str = API_KEY, max_tokens: int = MAX_TOKENS):
@@ -24,6 +25,8 @@ class LLMAPI:
         )
         self.model_name: Optional[str] = None
         self.memory = Conversation()
+        self.is_voice_mode_enabled : bool = False 
+        self.tts_engine = TTSService()
 
     def get_model_name(self) -> str:
         """ Get the model ID exposed by local server """
@@ -54,6 +57,13 @@ class LLMAPI:
 
             self.memory.add_ai_message(content)
             self.memory.trim_history()   
+            
+            print(f"Is_Voice_mode : {self.is_voice_mode_enabled}")
+            if(self.is_voice_mode_enabled):
+                result = self.tts_engine.generate_speech(content)
+                self.tts_engine.play_audio(result)
+                
+
 
             return content
         except Exception as e:
@@ -208,6 +218,7 @@ class LLMAPI:
                     stream=True,
                 )
                 content_parts = []
+                sentence_buffer = ""
                 for chunk in stream:
                     if not chunk.choices:
                         continue
@@ -215,17 +226,95 @@ class LLMAPI:
                     if token:
                         print(token, end="", flush=True)
                         content_parts.append(token)
+                        if self.is_voice_mode_enabled:
+                            sentence_buffer += token
+                            if any(p in sentence_buffer for p in (".", "!", "?", "\n")):
+                                sentence = sentence_buffer.strip()
+                                if sentence:
+                                    audio = self.tts_engine.generate_speech(sentence)
+                                    self.tts_engine.play_audio(audio)
+                                sentence_buffer = ""
                 print()
+                if self.is_voice_mode_enabled and sentence_buffer.strip():
+                    audio = self.tts_engine.generate_speech(sentence_buffer.strip())
+                    self.tts_engine.play_audio(audio)
                 content = "".join(content_parts)
             else:
                 content = message.content or ""
                 print(f"\n Assistant: {content}")
+                if self.is_voice_mode_enabled and content:
+                    audio = self.tts_engine.generate_speech(content)
+                    self.tts_engine.play_audio(audio)
 
             if not content:
                 raise ValueError("The model returned an empty response.")
 
             self.memory.add_ai_message(content)
             self.memory.trim_history()
+            return None
+        except Exception as e:
+            self.memory.pop()
+            print(f"Error generating response: {e}")
+            return None
+
+    def set_voice_mode(self, is_voice_mode_enabled: bool):
+        self.is_voice_mode_enabled = is_voice_mode_enabled
+
+    def generate_streaming_voice(self, user_message: str, model_name: Optional[str] = None) -> Optional[str]:
+        """Stream LLM response and play TTS audio sentence-by-sentence with TTFA metrics."""
+        self.memory.add_user_message(user_message)
+        start_time = time.perf_counter()
+        first_audio_time = None
+        content_parts = []
+        sentence_buffer = ""
+
+        def mark_first_audio():
+            nonlocal first_audio_time
+            if first_audio_time is None:
+                first_audio_time = time.perf_counter()
+
+        print("\n Assistant: ", end="", flush=True)
+        try:
+            stream = self.client.chat.completions.create(
+                model=model_name or self.get_model_name(),
+                messages=self.memory.get_history(),
+                temperature=0.3,
+                max_tokens=self.max_tokens,
+                stream=True,
+            )
+
+            for chunk in stream:
+                if not chunk.choices:
+                    continue
+                token = chunk.choices[0].delta.content
+                if token:
+                    print(token, end="", flush=True)
+                    content_parts.append(token)
+                    sentence_buffer += token
+                    if any(p in sentence_buffer for p in (".", "!", "?", "\n")) or (
+                        len(sentence_buffer) >= 20 and any(p in sentence_buffer for p in (",", ";", ":"))
+                    ):
+                        sentence = sentence_buffer.strip()
+                        if sentence:
+                            self.tts_engine.stream_speech(sentence, on_first_audio=mark_first_audio)
+                        sentence_buffer = ""
+
+            print()
+            if sentence_buffer.strip():
+                self.tts_engine.stream_speech(sentence_buffer.strip(), on_first_audio=mark_first_audio)
+
+            end_time = time.perf_counter()
+            content = "".join(content_parts)
+            if not content:
+                raise ValueError("The model returned an empty response.")
+
+            self.memory.add_ai_message(content)
+            self.memory.trim_history()
+
+            print("\n------ Voice Performance Metrics ------")
+            if first_audio_time is not None:
+                print(f"TTFA (Time To First Audio): {first_audio_time - start_time:.2f}s")
+            print(f"Total Time: {end_time - start_time:.2f}s")
             return None
         except Exception as e:
             self.memory.pop()
